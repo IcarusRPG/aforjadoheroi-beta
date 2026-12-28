@@ -43,15 +43,27 @@ window.forja = (() => {
   const soar = c => { const p = c.el.play(); if (p) p.catch(() => {}); };
   // os navegadores so liberam som dentro de um toque: o primeiro libera os dois canais e o video
   const VAZIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
-  function gesto() {
+  // Tela cheia (so em aparelho de toque). Bloquear o celular ou trocar de aplicativo derruba a tela cheia, e o navegador so deixa voltar
+  // dentro de um toque: entao o primeiro toque na volta a retoma. Quem saiu por vontade propria fica fora ate escolher Tela cheia no menu.
+  const raiz = document.documentElement, toque = matchMedia('(pointer: coarse)').matches, comoApp = matchMedia('(display-mode: fullscreen)').matches;
+  let querCheia = toque && !comoApp, caiu = 0, trocou = 0, pedindo = false;
+  function encher() {
+    if (document.fullscreenElement || pedindo || !raiz.requestFullscreen) return;
+    pedindo = true; raiz.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}).finally(() => { pedindo = false; });
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) { querCheia = true; return; }
+    caiu = Date.now(); if (!document.hidden && caiu - trocou > 4000) querCheia = false;
+  });
+  document.addEventListener('visibilitychange', () => { trocou = Date.now(); if (document.hidden && trocou - caiu < 2000 && toque && !comoApp) querCheia = true; });
+  function gesto(e) {
     montar(); if (ctx.state !== 'running') ctx.resume();
     if (!liberado) {
       liberado = true;
       canais.forEach(c => { if (!c.quer) { c.el.src = VAZIO; soar(c); } });
       if (!tocandoFilme) { filme.muted = true; const p = filme.play(); if (p) p.then(() => { if (!tocandoFilme) { filme.pause(); filme.currentTime = 0; } }).catch(() => {}); }
-      const toque = matchMedia('(pointer: coarse)').matches, r = document.documentElement.requestFullscreen;
-      if (toque && r && !matchMedia('(display-mode: fullscreen)').matches) r.call(document.documentElement).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
     }
+    if (querCheia && toque && e.type !== 'mousedown') encher();
     canais.forEach(c => { if (c.quer && c.el.paused) soar(c); });
   }
   ['pointerup', 'touchend', 'mousedown', 'keydown'].forEach(e => window.addEventListener(e, gesto, { capture: true, passive: true }));
@@ -69,6 +81,7 @@ window.forja = (() => {
     video(vol, texto) { tocandoFilme = true; filme.style.display = pular.style.display = 'block'; pular.textContent = texto; filme.muted = vol <= 0; filme.volume = Math.min(1, vol); filme.currentTime = 0; filme.play().catch(() => { tocandoFilme = false; }); },
     videoTocando() { return tocandoFilme && !filme.ended && !filme.error; },
     videoFim() { tocandoFilme = false; filme.pause(); filme.style.display = pular.style.display = 'none'; },
+    telaCheia() { if (document.fullscreenElement) { querCheia = false; document.exitFullscreen(); } else { querCheia = true; encher(); } },
     estado() { return canais.map(c => ({ nome: c.nome, quer: c.quer, pausado: c.el.paused, t: c.el.currentTime, vol: c.vol, erro: c.el.error && c.el.error.message })); }
   };
 })();
@@ -91,9 +104,9 @@ window.forjaVazios = 0;
   if (window.CONTA_VAZIOS) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[k]; P[k] = function (...a) { if (atual && vaziosP.has(atual)) window.forjaVazios++; return o.apply(this, a); }; }
 })();
 </script>
-<script src="forja-bdf1d29e.js"></script>
+<script src="forja-d685ec91.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"forja-bdf1d29e","experimentalVK":true,"fileSizes":{"forja-bdf1d29e.pck":82116320,"forja-bdf1d29e.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"forja-d685ec91","experimentalVK":true,"fileSizes":{"forja-d685ec91.pck":82116944,"forja-d685ec91.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const carga = document.getElementById('carga'), cheio = document.getElementById('cheio'), txt = document.getElementById('txt');
 const falhou = m => { console.error(m); carga.style.display = 'flex'; txt.textContent = 'Não foi possível abrir o jogo neste navegador. Atualize a página ou tente o Chrome. (' + m + ')'; };
 const falta = Engine.getMissingFeatures({ threads: false });
