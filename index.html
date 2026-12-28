@@ -106,9 +106,9 @@ window.forjaVazios = 0;
   if (window.CONTA_VAZIOS) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[k]; P[k] = function (...a) { if (atual && vaziosP.has(atual)) window.forjaVazios++; return o.apply(this, a); }; }
 })();
 </script>
-<script src="forja-4b244964.js"></script>
+<script src="forja-38b8da7e.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"forja-4b244964","experimentalVK":true,"fileSizes":{"forja-4b244964.pck":125706352,"forja-4b244964.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"forja-38b8da7e","experimentalVK":true,"fileSizes":{"forja-38b8da7e.pck":149517988,"forja-38b8da7e.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const carga = document.getElementById('carga'), cheio = document.getElementById('cheio'), txt = document.getElementById('txt');
 const falhou = m => { console.error(m); carga.style.display = 'flex'; txt.textContent = 'Não foi possível abrir o jogo neste navegador. Atualize a página ou tente o Chrome. (' + m + ')'; };
 // o GitHub nao aceita arquivo acima de 100 MB: o pacote vai em partes (.pck.0, .pck.1...) e volta a ser um so aqui
