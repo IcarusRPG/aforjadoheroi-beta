@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d0b09">
-<meta name="description" content="A Forja do Herói — um RPG narrativo no mundo de Icarus. Prólogo, versão de testes.">
+<meta name="description" content="A Forja do Herói — um RPG narrativo no mundo de Icarus. Prólogo e Ato I, versão de testes.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forja do Herói">
 <link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
-<title>A Forja do Herói — Prólogo</title>
+<title>A Forja do Herói</title>
 <style>
 html,body{margin:0;height:100%;background:#0b0d1c;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;font-family:Georgia,"Times New Roman",serif;color:#f3e6c4}
 canvas{display:block;outline:none;position:absolute;inset:0}
@@ -78,8 +78,10 @@ window.forja = (() => {
     volume(i, v) { const c = canais[i]; c.vol = v; if (c.ganho) c.ganho.gain.value = v; },
     geral(v) { volGeral = v; if (geral) geral.gain.setTargetAtTime(v, ctx.currentTime, 0.02); },
     abafar(b) { abafado = b; if (filtro) filtro.frequency.setTargetAtTime(b ? 700 : 20000, ctx.currentTime, 0.05); },
-    video(vol, texto) { tocandoFilme = true; filme.style.display = pular.style.display = 'block'; pular.textContent = texto; filme.muted = vol <= 0; filme.volume = Math.min(1, vol); filme.currentTime = 0; filme.play().catch(() => { tocandoFilme = false; }); },
+    video(vol, texto, nome) { const s = 'video/' + (nome || 'intro-icarus') + '.mp4'; if (filme.getAttribute('src') !== s) filme.src = s; tocandoFilme = true; filme.style.display = pular.style.display = 'block'; pular.textContent = texto; filme.muted = vol <= 0; filme.volume = Math.min(1, vol); filme.currentTime = 0; filme.play().catch(() => { tocandoFilme = false; }); },
     videoTocando() { return tocandoFilme && !filme.ended && !filme.error; },
+    videoTempo() { return filme.currentTime; },
+    videoPular(texto) { pular.textContent = texto; },
     videoFim() { tocandoFilme = false; filme.pause(); filme.style.display = pular.style.display = 'none'; },
     telaCheia() { if (document.fullscreenElement) { querCheia = false; document.exitFullscreen(); } else { querCheia = true; encher(); } },
     estado() { return canais.map(c => ({ nome: c.nome, quer: c.quer, pausado: c.el.paused, t: c.el.currentTime, vol: c.vol, erro: c.el.error && c.el.error.message })); }
@@ -104,11 +106,22 @@ window.forjaVazios = 0;
   if (window.CONTA_VAZIOS) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[k]; P[k] = function (...a) { if (atual && vaziosP.has(atual)) window.forjaVazios++; return o.apply(this, a); }; }
 })();
 </script>
-<script src="forja-2f18ba51.js"></script>
+<script src="forja-4b244964.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"forja-2f18ba51","experimentalVK":true,"fileSizes":{"forja-2f18ba51.pck":82099360,"forja-2f18ba51.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"forja-4b244964","experimentalVK":true,"fileSizes":{"forja-4b244964.pck":125706352,"forja-4b244964.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const carga = document.getElementById('carga'), cheio = document.getElementById('cheio'), txt = document.getElementById('txt');
 const falhou = m => { console.error(m); carga.style.display = 'flex'; txt.textContent = 'Não foi possível abrir o jogo neste navegador. Atualize a página ou tente o Chrome. (' + m + ')'; };
+// o GitHub nao aceita arquivo acima de 100 MB: o pacote vai em partes (.pck.0, .pck.1...) e volta a ser um so aqui
+const PARTES = 3, buscar = window.fetch.bind(window);
+window.fetch = async (u, o) => {
+	if (!PARTES || !String(u.url || u).endsWith('.pck')) return buscar(u, o);
+	const rs = await Promise.all(Array.from({ length: PARTES }, (_, i) => buscar((u.url || u) + '.' + i, o)));
+	const ruim = rs.find(r => !r.ok); if (ruim) return ruim;
+	let i = 0, l = rs[0].body.getReader();
+	return new Response(new ReadableStream({ async pull(c) {
+		for (;;) { const { done, value } = await l.read(); if (!done) return c.enqueue(value); if (++i >= rs.length) return c.close(); l = rs[i].body.getReader(); }
+	} }), { headers: { 'Content-Type': 'application/octet-stream' } });
+};
 const falta = Engine.getMissingFeatures({ threads: false });
 if (falta.length) falhou(falta.join(', '));
 else new Engine(CONFIG).startGame({ onProgress(a, t) {
