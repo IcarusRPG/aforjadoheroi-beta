@@ -28,6 +28,17 @@ canvas{display:block;outline:none;position:absolute;inset:0}
 <div id="carga"><div id="caixa"><div id="txt">Acendendo a forja…</div><div id="barra"><div id="cheio"></div></div></div></div>
 <noscript>O jogo precisa de JavaScript ligado.</noscript>
 <script>
+// Uma aba por vez: cada aba guarda na memoria a sua copia dos saves e, ao gravar, apaga do navegador o que ela nao conhece.
+// Entao a aba que abre avisa as outras, e elas saem do jogo (?parada) antes de gravar por cima.
+window.PARADA = new URLSearchParams(location.search).has('parada');
+if (!PARADA && window.BroadcastChannel) {
+  const canal = new BroadcastChannel('forja-do-heroi-aba');
+  canal.onmessage = () => location.replace(location.pathname + '?parada');
+  canal.postMessage('abri');
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+}
+</script>
+<script>
 // Musicas e video tocam na pagina: chegam aos poucos (sem pesar na abertura) e nao engasgam junto com o jogo.
 window.forja = (() => {
   let ctx, geral, filtro, abafado = false, volGeral = 0.6, tocandoFilme = false, liberado = false;
@@ -106,9 +117,9 @@ window.forjaVazios = 0;
   if (window.CONTA_VAZIOS) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[k]; P[k] = function (...a) { if (atual && vaziosP.has(atual)) window.forjaVazios++; return o.apply(this, a); }; }
 })();
 </script>
-<script src="forja-b45d6528.js"></script>
+<script src="forja-a4caa1bd.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"forja-b45d6528","experimentalVK":true,"fileSizes":{"forja-b45d6528.pck":149701616,"forja-b45d6528.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"forja-a4caa1bd","experimentalVK":true,"fileSizes":{"forja-a4caa1bd.pck":149702416,"forja-a4caa1bd.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const carga = document.getElementById('carga'), cheio = document.getElementById('cheio'), txt = document.getElementById('txt');
 const falhou = m => { console.error(m); carga.style.display = 'flex'; txt.textContent = 'Não foi possível abrir o jogo neste navegador. Atualize a página ou tente o Chrome. (' + m + ')'; };
 // o GitHub nao aceita arquivo acima de 100 MB: o pacote vai em partes (.pck.0, .pck.1...) e volta a ser um so aqui
@@ -123,7 +134,11 @@ window.fetch = async (u, o) => {
 	} }), { headers: { 'Content-Type': 'application/octet-stream' } });
 };
 const falta = Engine.getMissingFeatures({ threads: false });
-if (falta.length) falhou(falta.join(', '));
+if (PARADA) {
+  txt.innerHTML = 'O jogo está aberto em outra aba.<br>Só uma aba joga por vez, para não perder o seu save.'; document.getElementById('barra').style.display = 'none';
+  const b = document.createElement('button'); b.textContent = 'Jogar nesta aba'; b.style.cssText = 'margin-top:16px;padding:12px 28px;font:inherit;font-size:20px;color:#ffd978;background:#0d1838;border:2px solid #d9a441;border-radius:10px;cursor:pointer';
+  b.onclick = () => location.replace(location.pathname); document.getElementById('caixa').append(b);
+} else if (falta.length) falhou(falta.join(', '));
 else new Engine(CONFIG).startGame({ onProgress(a, t) {
   if (t > 0) { const p = Math.min(100, a / t * 100); cheio.style.width = p + '%'; txt.textContent = p >= 100 ? 'Aquecendo a bigorna…' : 'Acendendo a forja… ' + Math.floor(p) + '%'; }
 } }).then(() => { carga.style.opacity = 0; setTimeout(() => { carga.style.display = 'none'; }, 650); }, e => falhou(e && e.message || e));
